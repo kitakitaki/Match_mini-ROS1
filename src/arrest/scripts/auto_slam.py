@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: UTF-8 -*-
-"""按 waypoints.xml 依次导航到各个航点。
+"""按 waypoints.xml 依次导航到各个航点。在0.1m圆内视为到达。
 
 订阅 /auto_slam，收到任意消息后读取航点文件，逐个发送 move_base 目标；
 全部到达后向 /get_pos 发布一次 "1"。
