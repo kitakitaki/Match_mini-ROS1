@@ -18,6 +18,7 @@ from std_msgs.msg import String
 from tf_conversions import transformations
 
 from math import pi
+from math import hypot
 
 
 def default_waypoints_file():
@@ -35,6 +36,9 @@ class navigation_demo:
         self.move_base.wait_for_server(rospy.Duration(60))
 
         self.tf_listener = tf.TransformListener()
+        self.base_frame = rospy.get_param('~base_frame', 'base_link')
+        self.waypoint_tolerance = float(
+            rospy.get_param('~waypoint_tolerance', 0.1))
         self.get_point = rospy.Publisher('get_pos', String, queue_size=5)
 
         self.plist = []
@@ -88,11 +92,32 @@ class navigation_demo:
         self.move_base.send_goal(goal, self._done_cb, self._active_cb,
                                  self._feedback_cb)
 
-        result = self.move_base.wait_for_result(rospy.Duration(60))
-        print(result)
+        reached_radius = False
+        deadline = rospy.Time.now() + rospy.Duration(60)
+        while not rospy.is_shutdown() and rospy.Time.now() < deadline:
+            # Treat entering the waypoint's 2D radius as arrival, regardless
+            # of the goal orientation or move_base's own position tolerance.
+            try:
+                position, _ = self.tf_listener.lookupTransform(
+                    'map', self.base_frame, rospy.Time(0))
+                distance = hypot(position[0] - p[0], position[1] - p[1])
+                if distance <= self.waypoint_tolerance:
+                    reached_radius = True
+                    rospy.loginfo(
+                        "[Navi] arrived within %.2f m of waypoint (%.3f m)",
+                        self.waypoint_tolerance, distance)
+                    self.move_base.cancel_goal()
+                    break
+            except (tf.LookupException, tf.ConnectivityException,
+                    tf.ExtrapolationException):
+                pass
+
+            if self.move_base.wait_for_result(rospy.Duration(0.1)):
+                state = self.move_base.get_state()
+                break
 
         state = self.move_base.get_state()
-        if state == GoalStatus.SUCCEEDED:
+        if reached_radius or state == GoalStatus.SUCCEEDED:
             self.success_count += 1
             if len(self.plist) == self.success_count:
                 rospy.loginfo("arrived goal point")
