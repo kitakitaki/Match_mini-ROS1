@@ -1,6 +1,5 @@
 #!/bin/bash
 # 手动导航演示：RViz(view_nav) 里点目标点，robot_slam 的 move_base 规划并前往；
-# 同时起人脸跟随与语音控制，用于现场手动调试
 # 与 18-matchmini_nav.sh 等价，但使用本工作空间 ros_class2_ws 的 arrest 包
 
 source /opt/ros/melodic/setup.bash
