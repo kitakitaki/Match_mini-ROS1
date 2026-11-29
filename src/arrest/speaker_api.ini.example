@@ -1,0 +1,4 @@
+[baidu_tts]
+app_id = YOUR_APP_ID
+api_key = YOUR_API_KEY
+secret_key = YOUR_SECRET_KEY

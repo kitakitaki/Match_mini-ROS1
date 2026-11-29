@@ -1,0 +1,24 @@
+<launch>
+  <!-- 人脸识别 + 目标跟随；订阅 /auto_face，收到人名后打开摄像头，
+       仅跟随识别通过的本人，并向 cmd_vel 发布速度 -->
+  <node pkg="arrest" type="face_rec.py" name="face_detector" output="screen">
+    <!-- 训练集根目录：data/kobe、data/sunxiaochuan；每个子目录名即类别名 -->
+    <param name="face_data" value="$(find arrest)/data"/>
+    <param name="cascade" value="$(find arrest)/scripts/cascades/haarcascade_frontalface_default.xml"/>
+    <param name="camera" value="0"/>
+    <param name="confidence_threshold" value="50.0"/>
+    <!-- true=只跟随识别通过的本人；false=跳过身份校验，直接跟随最大人脸（调试用） -->
+    <param name="require_identity" value="true"/>
+
+    <!-- 跟随参数（实测值，可按现场情况微调） -->
+    <param name="max_linear" value="0.10"/>
+    <param name="max_angular" value="0.40"/>
+    <param name="reverse_speed" value="0.06"/>
+    <param name="far_ratio" value="0.12"/>
+    <param name="near_ratio" value="0.34"/>
+    <param name="dead_zone" value="0.06"/>
+    <param name="angular_gain" value="1.8"/>
+    <param name="start_delay" value="3.0"/>
+    <param name="max_runtime" value="300"/>
+  </node>
+</launch>

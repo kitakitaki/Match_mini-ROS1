@@ -1,0 +1,6 @@
+<launch>
+  <!-- 语音说“开始导航”后，auto_slam.py 订阅 /auto_slam，按 waypoints.xml 依次导航 -->
+  <node pkg="arrest" type="auto_slam.py" name="auto_slam_node" output="screen">
+    <param name="waypoints_file" value="$(find arrest)/data/waypoints.xml"/>
+  </node>
+</launch>

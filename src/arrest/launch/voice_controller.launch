@@ -1,0 +1,9 @@
+<launch>
+  <!-- 语音控制节点：依赖 reSpeaker 麦克风阵列驱动 -->
+  <node pkg="arrest" type="voicecontroller.py" name="voice_controller" output="screen">
+    <!-- 说“抓xx”时发布的目标人物（必须是 data 下的类别名，如 sunxiaochuan） -->
+    <param name="grab_target" value="sunxiaochuan"/>
+    <!-- 到达目标点提示音；文件不存在时自动退化为 speaker.py 的 TTS 播报 -->
+    <param name="arrive_mp3" value="$(find arrest)/voice/zhuabu.mp3"/>
+  </node>
+</launch>
