@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>arrest</name>
+  <version>0.0.0</version>
+  <description>智能机器人创新设计与综合实践（下）：语音控制 + 自动导航 + 人脸识别跟随</description>
+
+  <maintainer email="bcsh@todo.todo">bcsh</maintainer>
+  <license>TODO</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>actionlib</depend>
+  <depend>actionlib_msgs</depend>
+  <depend>move_base_msgs</depend>
+  <depend>tf</depend>
+  <depend>tf_conversions</depend>
+
+  <exec_depend>roslaunch</exec_depend>
+  <exec_depend>map_server</exec_depend>
+  <exec_depend>rviz</exec_depend>
+
+  <export>
+  </export>
+</package>

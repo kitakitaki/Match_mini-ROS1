@@ -1,0 +1,49 @@
+# Catkin build/devel/install outputs
+/build/
+/devel/
+/install/
+/log/
+/build_isolated/
+/devel_isolated/
+/install_isolated/
+/.catkin_tools/
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# ROS runtime output
+*.bag
+*.bag.active
+*.log
+core
+core.*
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+/src/arrest/speaker_api.ini
+/src/arrest/voice/zhuabu.mp3
+*credentials*.yaml
+*credentials*.yml
+*secrets*.yaml
+*secrets*.yml
+
+# Local map-specific waypoint coordinates
+/src/arrest/data/waypoints.xml
+
+# Local face datasets (sensitive, often copyrighted, and large)
+/src/arrest/data/*/
+
+# Editor/OS temporary files
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
