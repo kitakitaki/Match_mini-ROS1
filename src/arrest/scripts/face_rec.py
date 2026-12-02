@@ -122,6 +122,9 @@ def build_cfg():
         'near_ratio': float(rospy.get_param('~near_ratio', 0.34)),
         'dead_zone': float(rospy.get_param('~dead_zone', 0.06)),
         'angular_gain': float(rospy.get_param('~angular_gain', 1.8)),
+        # 偏移变化率的阻尼系数；设为 0 可退回原来的比例控制
+        'angular_kd': max(0.0, float(rospy.get_param('~angular_kd', 0.03))),
+        'derivative_tau': max(0.0, float(rospy.get_param('~derivative_tau', 0.15))),
         'turn_only_err': float(rospy.get_param('~turn_only_err', 0.55)),
         'min_face': int(rospy.get_param('~min_face', 20)),
         # False 时跳过身份校验，直接跟随画面中最大的人脸（调试用）
@@ -136,12 +139,45 @@ def build_cfg():
     }
 
 
-def control_law(area_ratio, err, cfg):
-    """输入人脸面积占比和横向偏移，返回 (线速度, 角速度)。
+class AngularPD(object):
+    """按画面水平偏差计算角速度；滤波微分抑制转向过冲。"""
 
-    area_ratio: 脸框面积 / 画面面积，用来估计远近
-    err:        -1 最左边，0 正中，+1 最右边
-    """
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.reset()
+
+    def reset(self):
+        self.last_err = None
+        self.last_time = None
+        self.derivative = 0.0
+
+    def update(self, err, now):
+        cfg = self.cfg
+        # 死区内清空历史，重新离开死区时不产生微分冲击。
+        if abs(err) <= cfg['dead_zone']:
+            self.reset()
+            return 0.0
+
+        derivative = 0.0
+        if self.last_time is not None:
+            dt = now - self.last_time
+            # 时间倒退、重复或间隔过长时重新开始，不计算微分。
+            if 0.001 <= dt <= 0.5:
+                raw = (err - self.last_err) / dt
+                alpha = dt / (cfg['derivative_tau'] + dt)
+                derivative = self.derivative + alpha * (raw - self.derivative)
+        self.last_time = now
+        self.last_err = err
+        self.derivative = derivative
+
+        # 与原 angular_gain 的比例含义保持一致，微分项使用 rad/s。
+        angular = -(cfg['max_angular'] * cfg['angular_gain'] * err
+                    + cfg['angular_kd'] * derivative)
+        return clamp(angular, -cfg['max_angular'], cfg['max_angular'])
+
+
+def control_law(area_ratio, err, cfg, angular_controller, now):
+    """面积比例控制前后距离，水平偏差使用带滤波微分的 PD。"""
     if abs(err) > cfg['turn_only_err']:
         linear = 0.0
     elif area_ratio > cfg['near_ratio']:
@@ -153,12 +189,7 @@ def control_law(area_ratio, err, cfg):
     else:
         linear = 0.0
 
-    if abs(err) <= cfg['dead_zone']:
-        angular = 0.0
-    else:
-        angular = -cfg['max_angular'] * clamp(err * cfg['angular_gain'], -1.0, 1.0)
-
-    return linear, angular
+    return linear, angular_controller.update(err, now)
 
 
 def open_camera(index, width, height, fps):
@@ -269,6 +300,9 @@ def follow(target_name):
     fps_ema = 0.0
     sm_v = 0.0
     sm_w = 0.0
+    angular_controller = AngularPD(cfg)
+    # Python 2 on ROS Melodic has no time.monotonic.
+    control_clock = getattr(time, "monotonic", time.time)
     paused = False
     fail_count = 0
     window_visible = False
@@ -281,6 +315,10 @@ def follow(target_name):
             loop_t0 = time.time()
             ok, frame = cap.read()
             if not ok or frame is None:
+                # 读帧失败时立即停车，避免沿用上一帧的速度。
+                publish_stop()
+                sm_v, sm_w = 0.0, 0.0
+                angular_controller.reset()
                 fail_count += 1
                 if fail_count >= 30:
                     rospy.logerr('face_rec: no frame for 30 consecutive reads, stop')
@@ -341,11 +379,13 @@ def follow(target_name):
                 last_seen = now
 
             if target is not None and not starting and not paused:
-                target_v, target_w = control_law(area_ratio, err, cfg)
+                target_v, target_w = control_law(
+                    area_ratio, err, cfg, angular_controller, control_clock())
                 sm_v = 0.35 * target_v + 0.65 * sm_v
                 sm_w = 0.35 * target_w + 0.65 * sm_w
             else:
                 sm_v, sm_w = 0.0, 0.0
+                angular_controller.reset()
 
             sm_v = clamp(sm_v, -cfg['reverse_speed'], cfg['max_linear'])
             sm_w = clamp(sm_w, -cfg['max_angular'], cfg['max_angular'])

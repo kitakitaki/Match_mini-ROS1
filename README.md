@@ -121,6 +121,12 @@ rosrun arrest face_rec.py _require_identity:=false
 
 `require_identity:=false` 仅用于调试跟随控制，会跟随画面中最大的人脸，不做身份确认。
 
+### 人脸跟随控制参数
+
+人脸水平偏差使用 PD 控制：`angular_gain` 保留原比例增益，`angular_kd` 为微分阻尼（默认 0.03），`derivative_tau` 为微分低通滤波时间常数（默认 0.15 秒）。设置 `angular_kd:=0` 可关闭微分项。面积占比仍用于前后距离控制，转向和线速度仍受限幅与平滑处理。
+
+识别丢失、暂停、倒计时或摄像头读帧失败时停车并重置控制器；重新识别目标时不使用旧的偏差计算微分。默认系数尚需在实际机器人上调试：先架空车轮并确认转向方向，再低速逐步调整；目标抖动时可减小 `angular_kd` 或增大 `derivative_tau`。
+
 ### 手动 RViz 导航
 
 ```bash

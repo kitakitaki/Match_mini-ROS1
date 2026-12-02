@@ -18,6 +18,9 @@
     <param name="near_ratio" value="0.34"/>
     <param name="dead_zone" value="0.06"/>
     <param name="angular_gain" value="1.8"/>
+    <!-- 水平偏差 PD 微分阻尼；0 表示关闭微分 -->
+    <param name="angular_kd" value="0.03"/>
+    <param name="derivative_tau" value="0.15"/>
     <param name="start_delay" value="3.0"/>
     <param name="max_runtime" value="300"/>
   </node>
